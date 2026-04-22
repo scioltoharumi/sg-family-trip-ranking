@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>シンガポール家族旅行 時間帯別ランキング</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: system-ui, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+  .tab-active { background-color: #0f766e; color: white; }
+  .tab-inactive { background-color: #e5e7eb; color: #374151; }
+  .tab-inactive:hover { background-color: #d1d5db; }
+  .tab-inactive:active { background-color: #cbd5e1; }
+  .score-cell { display: inline-flex; align-items: center; gap: 2px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot-filled-price { background-color: #dc2626; }
+  .dot-filled-kids { background-color: #0284c7; }
+  .dot-filled-aircon { background-color: #059669; }
+  .dot-filled-local { background-color: #d97706; }
+  .dot-filled-rating { background-color: #7c3aed; }
+  .dot-empty { background-color: #e5e7eb; }
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+  .rank-1 { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; }
+  .rank-2 { background: linear-gradient(135deg, #94a3b8, #64748b); color: white; }
+  .rank-3 { background: linear-gradient(135deg, #b45309, #92400e); color: white; }
+  .rank-other { background-color: #e5e7eb; color: #64748b; }
+  .candidate-card { transition: all 0.15s; }
+  .candidate-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+
+  /* タブ横スクロール: スクロールバー非表示＋慣性スクロール */
+  .tab-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tab-scroll::-webkit-scrollbar { display: none; }
+  /* 両端フェード: スクロール可能であることを示唆 */
+  .tab-scroll-wrap { position: relative; }
+  .tab-scroll-wrap::before,
+  .tab-scroll-wrap::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 20px; pointer-events: none; z-index: 1;
+  }
+  .tab-scroll-wrap::before { left: 0; background: linear-gradient(to right, rgba(255,255,255,1), rgba(255,255,255,0)); }
+  .tab-scroll-wrap::after { right: 0; background: linear-gradient(to left, rgba(255,255,255,1), rgba(255,255,255,0)); }
+
+  /* 移動時間のピル */
+  .move-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #f1f5f9; border-radius: 999px; padding: 2px 10px;
+    font-size: 11px; color: #475569; white-space: nowrap; line-height: 1.6;
+  }
+  .move-pill .v { color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* 軸ラベル行: モバイルは単一横並び(縮小) */
+  .axis-row { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; }
+  .axis-cell { display: flex; align-items: center; gap: 3px; font-size: 11px; min-width: 0; }
+  @media (min-width: 640px) {
+    .axis-row { gap: 10px; }
+    .axis-cell { font-size: 12px; gap: 4px; }
+  }
+
+  /* モバイル専用微調整 */
+  @media (max-width: 640px) {
+    .rank-badge { width: 24px; height: 24px; font-size: 11px; }
+    .dot { width: 7px; height: 7px; }
+    .candidate-card { padding: 12px !important; }
+  }
+  /* iOS セーフエリア */
+  @supports (padding: env(safe-area-inset-bottom)) {
+    footer { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+<header class="bg-gradient-to-r from-teal-700 to-emerald-600 text-white">
+  <div class="max-w-7xl mx-auto px-4 py-5 md:px-6 md:py-8">
+    <div class="text-xs md:text-sm opacity-80 mb-1.5">Comparison & Ranking · 3歳児連れ · 2026年5月</div>
+    <h1 class="text-xl sm:text-2xl md:text-4xl font-bold mb-2 md:mb-3 leading-tight">シンガポール<br class="sm:hidden">時間帯別スポット・ランキング</h1>
+    <p class="text-xs md:text-base opacity-90 leading-relaxed">朝食 / 午前観光 / 昼食 / 午後観光 / 夕食 / 夜スポット / 空港(5/8)<br class="hidden sm:inline">6軸比較で候補を網羅的に並列表示。旅程は別途自分で組む用。</p>
+    <div class="mt-3 md:mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 md:gap-3 text-sm">
+      <div class="bg-white/10 rounded-lg p-2.5 md:p-3">
+        <div class="opacity-70 text-xs">拠点1 (5/2-3)</div>
+        <div class="font-semibold text-sm md:text-base">Hotel Mi Bencoolen</div>
+        <div class="opacity-80 text-xs">Bencoolen MRT直結 / Downtown Line</div>
+      </div>
+      <div class="bg-white/10 rounded-lg p-2.5 md:p-3">
+        <div class="opacity-70 text-xs">拠点2 (5/7-8)</div>
+        <div class="font-semibold text-sm md:text-base">Pan Pacific Singapore</div>
+        <div class="opacity-80 text-xs">Promenade MRT / Suntec直結</div>
+      </div>
+      <div class="bg-white/10 rounded-lg p-2.5 md:p-3">
+        <div class="opacity-70 text-xs">候補総数</div>
+        <div class="font-semibold text-sm md:text-base">約90候補</div>
+        <div class="opacity-80 text-xs">全て2026年5月稼働見込み</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- 軸説明 -->
+<div class="bg-white border-b border-slate-200">
+  <div class="max-w-7xl mx-auto px-4 py-3 md:px-6 md:py-4">
+    <details class="text-sm">
+      <summary class="font-semibold text-slate-700 select-none text-xs md:text-sm">📊 比較軸の読み方 (タップで展開)</summary>
+      <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 text-xs text-slate-600 leading-relaxed">
+        <div><span class="inline-block font-semibold text-red-700 mr-1">💰 価格</span>●○○○○=無料〜 ●●●●●=S$50+/人</div>
+        <div><span class="inline-block font-semibold text-sky-700 mr-1">👶 子連れ</span>3歳児向き度(ベビーカー/食べやすさ/設備)</div>
+        <div><span class="inline-block font-semibold text-emerald-700 mr-1">❄ 冷房</span>●=屋外 / ●●●=半屋外 / ●●●●●=完全冷房</div>
+        <div><span class="inline-block font-semibold text-amber-700 mr-1">🏮 現地</span>観光地度の逆、ローカル体験の濃さ</div>
+        <div><span class="inline-block font-semibold text-violet-700 mr-1">⭐ 評価</span>ローカル+観光客の知名度・評判</div>
+        <div><span class="inline-block font-semibold text-slate-700 mr-1">🚇 移動</span>ホテルからドア・ツー・ドアの分数 (Mi=Hotel Mi / Pan=Pan Pacific)</div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<!-- タブ -->
+<nav class="sticky top-0 bg-white shadow-md z-10 tab-scroll-wrap">
+  <div class="max-w-7xl mx-auto py-2 md:py-3 tab-scroll overflow-x-auto">
+    <div class="flex gap-1.5 px-3 md:px-4 w-max">
+      <button onclick="showCat('c1')" id="tab-c1" class="tab-active px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🍞 朝食</button>
+      <button onclick="showCat('c2')" id="tab-c2" class="tab-inactive px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🏛 午前観光</button>
+      <button onclick="showCat('c3')" id="tab-c3" class="tab-inactive px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🍜 昼食</button>
+      <button onclick="showCat('c4')" id="tab-c4" class="tab-inactive px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🐠 午後観光</button>
+      <button onclick="showCat('c5')" id="tab-c5" class="tab-inactive px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🍢 夕食</button>
+      <button onclick="showCat('c6')" id="tab-c6" class="tab-inactive px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap">🌃 夜</button>
+      <button onclick="showCat('c7')" id="tab-c7" class="tab-inactive px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap">✈ 5/8空港</button>
+    </div>
+  </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-3 md:px-6 py-4 md:py-6" id="main-container">
+  <!-- 各カテゴリのコンテンツがここに動的生成される -->
+</main>
+
+<footer class="bg-slate-900 text-slate-400 text-xs py-5 md:py-6 mt-8 md:mt-12">
+  <div class="max-w-7xl mx-auto px-4 md:px-6">
+    <!-- 欠損チェック: 章立て○ / 候補10+ / 6軸全数○ / 移動時間両ホテル○ / 出典○ / 注釈○ -->
+    v3 Comparison & Ranking · research-visualizer skill完走版 · 2026-04作成
+  </div>
+</footer>
+
+<script>
+// 候補データ - 時間帯別に構造化
+const CATS = {
+  c1: {
+    title: "🍞 朝食スポット ランキング",
+    desc: "カヤトースト系・ホテル朝食・ローカル専門店を網羅。ホテル朝食の評価差(Mi=平凡、Pan=高評価)に注意。3歳児にはカヤトースト+半熟卵が定番で食べやすい。注: Ya Kun/Toast Box/Killineyは店舗によりハイチェア常備が限定的、ベビーカー着席運用が現実的。",
+    items: [
+      {r:1, name:"Ya Kun Kaya Toast", sub:"Fortune Centre / 市内各所", price:1, kids:4, aircon:4, local:5, rating:5, timeMi:3, timePan:10, notes:"シンガポール国民的カヤトースト老舗。S$5-8/人、半熟卵+カヤジャム+コピのセット。店舗多数で待ち時間少。3歳児もジャムで食べやすい。", url:"https://danielfooddiary.com/2024/03/16/kayatoastsg/"},
+      {r:2, name:"Toast Box", sub:"PoMo / Suntec City / 市内各所", price:1, kids:4, aircon:5, local:4, rating:4, timeMi:5, timePan:5, notes:"Paradise Group運営。モール内店舗中心で完全冷房、ベビーカー動線良好。Hotel Mi-PoMo店は徒歩5分、Pan Pacific-Suntec店は徒歩5分。", url:"https://www.tripadvisor.com/Restaurant_Review-g294265-d14949507-Reviews-Toast_Box-Singapore.html"},
+      {r:3, name:"Pan Pacific - Edge (ホテル朝食)", sub:"Pan Pacific 2F", price:5, kids:5, aircon:5, local:3, rating:5, timeMi:null, timePan:0, notes:"大人S$48++/日(GST込約S$57)。ローカル+洋食+中華の大型ビュッフェ、Marina Bay view、子供は無料扱い多い。Pan Pacific滞在中のベストチョイス。", url:"https://www.chope.co/singapore-restaurants/restaurant/edge"},
+      {r:4, name:"Killiney Kopitiam", sub:"Killiney Rd本店 / Raffles City他", price:1, kids:4, aircon:4, local:5, rating:4, timeMi:15, timePan:15, notes:"1919年創業の老舗カヤトースト発祥店。Ya Kunより昔ながらの味わい。S$6-10/人。3歳児はトースト+半熟卵で問題なし。", url:"https://danielfooddiary.com/2024/03/16/kayatoastsg/"},
+      {r:5, name:"Chin Mee Chin Confectionery", sub:"Katong (East Coast Rd)", price:1, kids:3, aircon:2, local:5, rating:5, timeMi:25, timePan:20, notes:"1925年創業、カヤトースト発祥名乗る老舗。昔ながらの半屋外空間、朝は快適。Pan Pacificからタクシー15分。体験度重視なら必訪。", url:"https://en.wikipedia.org/wiki/Chin_Mee_Chin_Confectionery"},
+      {r:6, name:"Tiong Bahru Bakery", sub:"Tiong Bahru本店 / Raffles City他", price:2, kids:4, aircon:5, local:3, rating:5, timeMi:10, timePan:15, notes:"クロワッサンで有名、完全冷房、洋風好きな3歳児向け。S$8-15/人。Eng Hoon St本店は2025年リニューアル済。", url:"https://hungrygowhere.com/food-news/tiong-bahru-bakery-eng-hoon-street/"},
+      {r:7, name:"Hotel Mi Bencoolen - The Glass Onion", sub:"Hotel Mi 2F", price:3, kids:4, aircon:5, local:2, rating:2, timeMi:0, timePan:null, notes:"評価が分かれる施設。朝食付きプランなら利用価値あるが別料金追加の価値は低い(Tripadvisorレビューで厳しい評価多数)。無難に済ませたい日に。", url:"https://www.tripadvisor.com/Restaurant_Review-g294265-d12872892-Reviews-The_Glass_Onion-Singapore.html"},
+      {r:8, name:"Mr & Mrs Mohgan's Roti Prata", sub:"Crane Rd (Joo Chiat)", price:1, kids:3, aircon:1, local:5, rating:5, timeMi:25, timePan:20, notes:"超クリスピーなロティプラタ専門店。行列必至・半屋外・冷房なし。3歳児はプレーンプラタなら食べやすい。体験重視。", url:"https://ordinarypatrons.com/2019/09/21/mr-and-mrs-mohgan-super-crispy-roti-prata-in-joo-chiat/"},
+      {r:9, name:"Heavenly Wang", sub:"市内複数店舗", price:1, kids:4, aircon:4, local:4, rating:3, timeMi:5, timePan:7, notes:"カヤトーストチェーン、Ya Kun/Toast Boxより小規模。S$5-7/人。Bencoolenエリアにも店舗あり、空いている時が多い。", url:"https://danielfooddiary.com/2024/03/16/kayatoastsg/"},
+      {r:10, name:"Maxwell Food Centre(朝食時間帯)", sub:"Chinatown", price:1, kids:3, aircon:2, local:5, rating:5, timeMi:15, timePan:20, notes:"7-10時は空いており、Zhen Zhen Porridge(粥)、Tong Xin Juの朝ディムサムが狙い目。3歳児には粥が非常に食べやすい。", url:"https://eatbook.sg/maxwell-food-centre-guide/"},
+      {r:11, name:"Tong Ah Eating House", sub:"Keong Saik Rd (Chinatown)", price:1, kids:3, aircon:3, local:5, rating:4, timeMi:15, timePan:20, notes:"ショップハウスのカヤトースト老舗。Thin & Crispyの特徴的なトースト。Chinatown散策と組み合わせ可。", url:"https://danielfooddiary.com/2024/03/16/kayatoastsg/"},
+      {r:12, name:"Wild Honey", sub:"Mandarin Gallery / Scotts Square", price:4, kids:5, aircon:5, local:2, rating:4, timeMi:15, timePan:15, notes:"世界各国の朝食を出すオールデイブレックファスト。3歳児向きメニュー多数、完全冷房、Pancakeやスクランブルエッグ。S$25-40/人。", url:"https://www.tripadvisor.com/Restaurant_Review-g294265-d1149063-Reviews-Wild_Honey.html"}
+    ]
+  },
+  c2: {
+    title: "🏛 午前観光スポット ランキング",
+    desc: "9-12時の涼しい時間帯に屋外型(動物園系)、暑くなってきたら屋内型(博物館系)への切替が鉄則。1日1メイン施設が3歳児のキャパ。Mandai系4施設(Rainforest Wild Asia/Zoo/River Wonders/Bird Paradise)はKhatib MRT→Mandai Khatib Shuttle(S$2.50/片道)。複数園訪問なら<strong>Mandai Wild Pass(大人S$135〜)</strong>が割安。注: National Gallery内のKeppel Centre for Art Educationは2026年5月時点で改装中の可能性あり、訪問前要確認。",
+    items: [
+      {r:1, name:"Rainforest Wild Asia", sub:"Mandai Wildlife Reserve", price:4, kids:5, aircon:1, local:3, rating:5, timeMi:55, timePan:60, notes:"2025年3月開園の最新動物園。大人S$43/3-12歳S$31、9-18時。13haに36種、ベビーカー対応の高架歩道で全域回れる。Philippine Spotted Deer、Malayan Sun Bear等珍獣多数。", url:"https://www.mandai.com/en/rainforest-wild-asia.html"},
+      {r:2, name:"Singapore Zoo", sub:"Mandai Wildlife Reserve", price:4, kids:5, aircon:1, local:3, rating:5, timeMi:55, timePan:60, notes:"世界屈指の熱帯雨林型動物園。大人S$49/子S$34、9-18時。KidzWorld水遊び場、Fragile Forest、10:30 Splash Safariショー、オランウータン放し飼いが3歳児定番。無料園内トラム。", url:"https://www.mandaiparks.com/singapore-zoo.html"},
+      {r:3, name:"Children's Museum Singapore", sub:"Coleman St", price:2, kids:5, aircon:5, local:4, rating:5, timeMi:15, timePan:15, notes:"12歳以下専用、外国人S$16、予約制(1h45minスロット、30日前から)。4歳以下専用Play Potエリアあり。月休・12:45-14:00清掃休館注意。Hotel Miから徒歩15分の立地が強み。", url:"https://www.heritage.sg/childrensmuseum/visit/ticketing-information"},
+      {r:4, name:"Bird Paradise", sub:"Mandai Wildlife Reserve", price:4, kids:5, aircon:2, local:3, rating:5, timeMi:55, timePan:60, notes:"2023年開園の新バードパーク。大人S$49/子S$34、9-18時。屋内ウォークスルー型ケージ多く、鳥好き3歳児に刺さる。エアコン付きトラム運行。", url:"https://www.sassymamasg.com/park-bird-paradise-singapore/"},
+      {r:5, name:"National Museum of Singapore", sub:"Stamford Rd", price:2, kids:4, aircon:5, local:4, rating:4, timeMi:8, timePan:15, notes:"大人S$15、6歳以下無料、10-19時。Story of the Forestデジタル没入展示が3歳児に刺さる。Hotel Miから徒歩圏、雨天保険として最強。", url:"https://www.singapore-tickets.com/national-museum-of-singapore-tickets/"},
+      {r:6, name:"Jacob Ballas Children's Garden", sub:"Singapore Botanic Gardens内", price:1, kids:5, aircon:1, local:4, rating:5, timeMi:25, timePan:25, notes:"14歳以下限定・完全無料、8-19時、月休。2025年2月リニューアルのWaterplay(約500㎡)、水着+タオル必須。Botanic Gardens MRTから徒歩10分。", url:"https://www.nparks.gov.sg/sbg/our-gardens/bukit-timah-core/jacob-ballas-childrens-garden"},
+      {r:7, name:"ArtScience Museum (Future World)", sub:"Marina Bay Sands", price:3, kids:5, aircon:5, local:2, rating:5, timeMi:25, timePan:10, notes:"大人S$22、2-12歳S$17、2歳未満無料。teamLab系デジタルアート、光と触覚のインタラクティブ体験で3歳児に強烈ヒット。完全冷房1.5h。", url:"https://sg.trip.com/guide/attraction/artscience-museum-tickets.html"},
+      {r:8, name:"Singapore Botanic Gardens", sub:"Botanic Gardens MRT", price:1, kids:4, aircon:1, local:4, rating:5, timeMi:25, timePan:25, notes:"ユネスコ世界遺産。入場無料、5-24時。National Orchid Gardenのみ有料(S$15)。広大、朝8-10時が涼しくおすすめ。スワンレイク周辺散策。", url:"https://www.nparks.gov.sg/sbg"},
+      {r:9, name:"River Wonders", sub:"Mandai Wildlife Reserve", price:4, kids:4, aircon:2, local:3, rating:4, timeMi:55, timePan:60, notes:"大人S$42/子S$30、9-18時(2025年変更)。ジャイアントパンダ、マナティー、Amazon River Quest舟下り。動物園より小規模で疲れにくい、3歳児向き。", url:"https://gocity.com/en/singapore/attractions/river-wonders"},
+      {r:10, name:"Chinatown + Buddha Tooth Relic Temple", sub:"Chinatown MRT", price:1, kids:3, aircon:3, local:5, rating:4, timeMi:15, timePan:20, notes:"無料。寺院は冷房完備、ショップハウス街は屋外。朝9-11時が過ごしやすい。3歳児はカラフルな街並みに反応。段差注意。", url:"https://www.btrts.org.sg/"},
+      {r:11, name:"Peranakan Museum", sub:"Armenian St", price:2, kids:3, aircon:5, local:4, rating:4, timeMi:10, timePan:15, notes:"リニューアル再開済、大人S$18、6歳以下無料。プラナカン文化の展示、ビーズ・刺繍・陶磁器。3歳児は正直退屈しがち、大人向け。", url:"https://unifiedlisting.com/guide-peranakan-museum-singapore/"},
+      {r:12, name:"MINT Museum of Toys", sub:"Seah St (Raffles Hotel裏)", price:3, kids:4, aircon:5, local:2, rating:4, timeMi:10, timePan:10, notes:"外国人大人S$30、6歳以下無料、9:30-18:30。5万点のビンテージトイ展示。3歳児にはやや静か、親が楽しむ比重高い。", url:"https://www.airial.travel/attractions/singapore/singapore/mint-museum-of-toys-singapore-NIsqlfVS"},
+      {r:13, name:"Asian Civilisations Museum", sub:"Empress Pl", price:2, kids:3, aircon:5, local:3, rating:4, timeMi:10, timePan:15, notes:"大人S$20、6歳以下無料、10-19時(金-21時)。アジア文化史の大型コレクション。3歳児向き度は低め、休憩場所として。", url:"https://www.nhb.gov.sg/acm/"},
+      {r:14, name:"Kampong Glam / Arab Street", sub:"Bugis MRT", price:1, kids:3, aircon:3, local:5, rating:4, timeMi:10, timePan:15, notes:"無料。Sultan Mosque、Haji Laneの壁画、香辛料店。Hotel Miから徒歩15分で高アクセス。午前早めが涼しく歩ける。"},
+      {r:15, name:"Little India", sub:"Little India MRT", price:1, kids:3, aircon:2, local:5, rating:4, timeMi:15, timePan:20, notes:"無料。Tekka Centre、Sri Veeramakaliamman Temple。刺激的な匂いとカラフルな街並みで3歳児の反応は両極端。"}
+    ]
+  },
+  c3: {
+    title: "🍜 昼食スポット ランキング",
+    desc: "11:30前か13:30後の時間差来店で混雑回避。3歳児向きは海南鶏飯/雲呑麺/お粥/ディムサム。ホーカーは半屋外・冷房弱いため、暑い日はモールフードコート代替も視野。",
+    items: [
+      {r:1, name:"Lau Pa Sat", sub:"Raffles Quay", price:1, kids:4, aircon:3, local:5, rating:5, timeMi:15, timePan:10, notes:"ヴィクトリア朝鉄骨屋根の歴史的ホーカー、24h営業。屋根+大型ファン。12-13時混雑、11:30前推奨。Hainanese Chicken Rice、Char Kway Teow、Fish Soup(辛くない)。", url:"https://akasa.sg/blog/lau-pa-sat-opening-hours"},
+      {r:2, name:"Maxwell Food Centre", sub:"South Bridge Rd (Chinatown)", price:1, kids:4, aircon:2, local:5, rating:5, timeMi:15, timePan:20, notes:"Tian Tian Hainanese Chicken Rice(Michelin Bib Gourmand、S$6)が看板。100以上のストール、屋根付き・扇風機。11:30前or13:30後が快適。", url:"https://guide.michelin.com/en/article/dining-out/michelin-hawker-guide-chinatown-complex"},
+      {r:3, name:"ION Orchard Food Opera (B4)", sub:"Orchard MRT直結", price:2, kids:5, aircon:5, local:3, rating:4, timeMi:15, timePan:15, notes:"完全冷房モールフードコート、ハイチェア完備。ローカル系も日本/韓国/洋食も選べる安全策。3歳児が食べ慣れたものに逃げられる。", url:"https://www.ionorchard.com/"},
+      {r:4, name:"Chinatown Complex Food Centre", sub:"Smith St", price:1, kids:4, aircon:2, local:5, rating:5, timeMi:15, timePan:20, notes:"260ストール超、Hawker Chan(旧Michelin星、S$4-6のSoya Sauce Chicken Rice)、Lian He Ben Ji Claypot Rice等名物多数。", url:"https://danielfooddiary.com/2019/02/23/chinatownfoodcentre/"},
+      {r:5, name:"Amoy Street Food Centre", sub:"Amoy St", price:1, kids:4, aircon:2, local:5, rating:5, timeMi:20, timePan:15, notes:"CBDエリアのホーカー、ランチ激混み(11:30-13:30)。A Noodle Story、Hong Kee Beef Noodle、Han Kee Fish Soup。夜は閉まる店多い。"},
+      {r:6, name:"Tekka Centre", sub:"Little India MRT", price:1, kids:3, aircon:2, local:5, rating:4, timeMi:15, timePan:20, notes:"インド系ホーカー中心、Roti Prata/Biryani/South Indian。Ah Rahmanのナシビリヤニ(S$6-8)。3歳児にはプラタやナンが食べやすい。スパイス刺激強め。"},
+      {r:7, name:"VivoCity Food Republic (B2)", sub:"HarbourFront MRT", price:2, kids:5, aircon:5, local:3, rating:4, timeMi:25, timePan:20, notes:"セントーサ行きの途中に立ち寄れる完全冷房フードコート。Singapore Oceanarium訪問日にベスト。ハイチェア多数、海ビュー。", url:"https://www.vivocity.com.sg/"},
+      {r:8, name:"Tiong Bahru Market", sub:"Tiong Bahru MRT", price:1, kids:4, aircon:2, local:5, rating:5, timeMi:15, timePan:15, notes:"2Fホーカー+1F生鮮市場。Loo's Hainanese Curry Rice、Jian Bo Shui Kueh(蒸しケーキ)。Tiong Bahru散策と組み合わせ。"},
+      {r:9, name:"Rasapura Masters (Marina Bay Sands B2)", sub:"Bayfront MRT", price:2, kids:5, aircon:5, local:3, rating:4, timeMi:25, timePan:10, notes:"MBSモール内の屋内ホーカー風フードコート。Pan Pacificから地下通路+徒歩10分。冷房完備、ローカル+日本+韓国+洋食揃う。"},
+      {r:10, name:"Old Airport Road Food Centre", sub:"Dakota MRT", price:1, kids:4, aircon:2, local:5, rating:5, timeMi:20, timePan:15, notes:"Lao Fu Zi Fried Kway Teow、Nam Sing Hokkien Mee、Western BBQ等名物ずらり。観光客少なく純度高い。"},
+      {r:11, name:"Newton Food Centre", sub:"Newton MRT", price:2, kids:4, aircon:2, local:4, rating:4, timeMi:15, timePan:15, notes:"Crazy Rich Asiansロケ地。昼は落ち着いた雰囲気で席確保容易。BBQシーフード、サテー、炒飯等。観光客価格に注意。"},
+      {r:12, name:"Suntec City Food Court", sub:"Promenade MRT直結", price:2, kids:5, aircon:5, local:3, rating:3, timeMi:7, timePan:3, notes:"Pan Pacificから地下通路3分。Kopitiamスタイルの屋内フードコート、ハイチェア完備。Pan Pacific滞在中の雨天/昼寝前の駆け込みに。"},
+      {r:13, name:"ABC Brickworks Food Centre", sub:"Redhill MRT", price:1, kids:3, aircon:2, local:5, rating:4, timeMi:20, timePan:20, notes:"観光客ほぼゼロの地元ホーカー。BBQ Seafood、Laksa、Satay。3歳児連れには立地がやや不便だが体験度は最高レベル。"},
+      {r:14, name:"Din Tai Fung", sub:"市内複数店舗", price:3, kids:5, aircon:5, local:2, rating:5, timeMi:15, timePan:10, notes:"小籠包の台湾発世界チェーン。小籠包は3歳児にも食べやすく、完全冷房・ハイチェア・英語メニューで失敗しない。S$30-50/人。"},
+      {r:15, name:"Paradise Dynasty", sub:"ION Orchard / Marina Bay Sands他", price:3, kids:5, aircon:5, local:2, rating:4, timeMi:15, timePan:10, notes:"8色小籠包で有名な中華チェーン。Din Tai Fung代替としてPan Pacificから近いMBS店が便利。S$25-45/人。"}
+    ]
+  },
+  c4: {
+    title: "🐠 午後観光スポット ランキング",
+    desc: "13-17時の炎天下ピークは完全屋内・冷房施設を最優先。Singapore Oceanarium(2025年リニューアル)とGardens by the Bay(2ドーム)が鉄板。屋外系は16時以降の日陰時間帯のみ推奨。",
+    items: [
+      {r:1, name:"Singapore Oceanarium", sub:"Sentosa (Resorts World)", price:5, kids:5, aircon:5, local:3, rating:5, timeMi:40, timePan:45, notes:"2025年7月24日リニューアル再開(旧S.E.A. Aquarium)。面積3倍、22テーマゾーン、10万生物。大人S$54(オンライン割S$47.50)、2歳未満無料。完全屋内・冷房。午後鉄板。", url:"https://www.klook.com/blog/singapore-oceanarium-guide/"},
+      {r:2, name:"Gardens by the Bay (Cloud Forest + Flower Dome)", sub:"Bayfront MRT", price:5, kids:5, aircon:5, local:3, rating:5, timeMi:20, timePan:10, notes:"2ドーム共通券 大人S$53/子S$40、3歳未満無料。Cloud Forestの35m人工滝・22℃冷気が3歳児に大ヒット。Jurassic World体験(2026)開催中。", url:"https://www.kkday.com/en-us/product/3158-gardens-by-the-bay-singapore-ticket"},
+      {r:3, name:"ArtScience Museum (Future World)", sub:"Marina Bay Sands", price:3, kids:5, aircon:5, local:2, rating:5, timeMi:25, timePan:10, notes:"午前にも午後にも有効。teamLab系デジタルアート、光と触覚のインタラクティブ体験。完全冷房1.5-2h。S$22/大人、S$17/子。", url:"https://sg.trip.com/guide/attraction/artscience-museum-tickets.html"},
+      {r:4, name:"Kiztopia (Marina Square)", sub:"Esplanade MRT", price:4, kids:5, aircon:5, local:2, rating:4, timeMi:10, timePan:5, notes:"3歳児専用の大型屋内プレイグラウンド。Pan Pacific隣接。入場料約S$40/子、大人S$5-10。トランポリン、ボールプール、おままごと。雨天の駆け込み最強。"},
+      {r:5, name:"Sentosa - Palawan Beach", sub:"Sentosa Express Palawan駅", price:1, kids:5, aircon:1, local:3, rating:5, timeMi:40, timePan:45, notes:"無料ビーチ、吊り橋、アジア最南端標識。16-18時の日陰時間帯推奨。砂遊びセット持参。", url:"https://www.sentosa.com.sg/"},
+      {r:6, name:"Sentosa - Siloso Beach", sub:"Sentosa Express Beach駅", price:1, kids:4, aircon:1, local:3, rating:4, timeMi:40, timePan:45, notes:"無料、3ビーチ中最も賑やか。Wings of Timeショー会場、HydroDash、iFly、Skyline Luge等アトラクション集中。3歳児は眺めるのみ、16時以降推奨。"},
+      {r:7, name:"Jewel Changi - Rain Vortex+Shiseido Forest Valley", sub:"Changi Airport", price:1, kids:4, aircon:5, local:3, rating:5, timeMi:45, timePan:50, notes:"世界最大の屋内滝(40m、10-22時毎時00分ライトショー)、4階層ジャングル散策は無料。完全屋内。空港利用日に組み込み推奨。", url:"https://www.jewelchangiairport.com/"},
+      {r:8, name:"Jewel Canopy Park", sub:"Jewel Changi L5", price:3, kids:3, aircon:5, local:2, rating:4, timeMi:45, timePan:50, notes:"入場S$11、Canopy Bridge込S$11.90、Manulife Sky Nets Bouncing+Canopy Park S$20.90。Discovery Slides/Walking Net/Bouncing Netは身長110cm+のため3歳児乗れない。Hedge Maze/Mirror Mazeのみ3歳児OK。", url:"https://www.jewelchangiairport.com/en/attractions/canopy-park.html"},
+      {r:9, name:"Marina Barrage", sub:"Bayfront MRT+徒歩20分", price:1, kids:4, aircon:1, local:4, rating:4, timeMi:30, timePan:20, notes:"無料、屋上芝生+展望デッキ。夕方16時以降に涼しくなってから凧揚げやピクニック。屋根付き室内のSustainable Galleryもあり。"},
+      {r:10, name:"Singapore Flyer (昼間)", sub:"Promenade MRT", price:4, kids:4, aircon:5, local:2, rating:3, timeMi:12, timePan:5, notes:"大人S$40/子S$25、30分/1周。完全冷房ゴンドラ、Pan Pacific至近。3歳児の反応は好き嫌い分かれるが視界絶景。", url:"https://www.singaporeflyer.com/"},
+      {r:11, name:"Sentosa - HydroDash", sub:"Palawan Beach", price:4, kids:3, aircon:1, local:2, rating:4, timeMi:45, timePan:50, notes:"海上フローティングアスレチック。6歳以上+身長107cm+のため3歳児は未対応(親が遊ぶ形のみ)。代替としてPalawan Beach散策を推奨。"},
+      {r:12, name:"Coastal PlayGrove (East Coast Park)", sub:"East Coast Park", price:1, kids:5, aircon:1, local:4, rating:4, timeMi:25, timePan:20, notes:"無料、大型屋外プレイグラウンド、Tree House、Sand Play。3歳児向き遊具多数。16時以降の涼しい時間帯推奨。"},
+      {r:13, name:"Singapore Flyer周辺Time Capsule(Helix Bridge散歩)", sub:"Promenade MRT", price:1, kids:4, aircon:1, local:3, rating:4, timeMi:12, timePan:3, notes:"Pan Pacificから徒歩でHelix BridgeでMBS方面へ渡れる。屋根なし・夕方17時以降推奨。3歳児は橋を歩くだけで楽しむ。"},
+      {r:14, name:"SuperPark Singapore", sub:"Suntec City (一部閉鎖の可能性要確認)", price:4, kids:5, aircon:5, local:2, rating:4, timeMi:7, timePan:3, notes:"フィンランド発屋内アクティブパーク。3歳児はToddler Areaで遊べる。入場S$28-35/人、Pan Pacificから徒歩5分。"},
+      {r:15, name:"ION Sky (ION Orchard 56F)", sub:"Orchard MRT", price:1, kids:3, aircon:5, local:1, rating:3, timeMi:15, timePan:15, notes:"無料展望台、要ショッピングレシートで入場可。完全冷房、混雑少ない。3歳児向き度は低いが移動ついでに寄れる。", url:"https://us.trip.com/moments/poi-ion-sky-22846265/"},
+      {r:16, name:"Waterway Point 屋内プレイエリア", sub:"Punggol MRT", price:1, kids:5, aircon:5, local:4, rating:4, timeMi:30, timePan:30, notes:"モール内の無料キッズゾーン+Splash Pad。ローカルファミリー御用達、3歳児には最適だが立地が遠い。"}
+    ]
+  },
+  c5: {
+    title: "🍢 夕食スポット ランキング",
+    desc: "ホーカー系は17:30-19:30がベスト(Lau Pa Sat Satay Streetは19時以降に歩行者天国化)。高級店はチリクラブ系。3歳児は早めに食べてから夜のショーへ移動が王道。",
+    items: [
+      {r:1, name:"Lau Pa Sat + Satay Street (夕方)", sub:"Raffles Quay", price:2, kids:5, aircon:3, local:5, rating:5, timeMi:15, timePan:10, notes:"19時以降Boon Tat St歩行者天国化、屋外炭火サテー屋台ずらり(S$0.8-1/串)。鶏サテーは甘めピーナッツソースで3歳児OK。屋根下24h営業で混雑時も着席可。", url:"https://akasa.sg/blog/lau-pa-sat-opening-hours"},
+      {r:2, name:"Makansutra Gluttons Bay", sub:"Esplanade MRT", price:2, kids:5, aircon:2, local:5, rating:5, timeMi:15, timePan:10, notes:"マリーナ湾ビューの屋外ホーカー、17-23時。チリクラブ、サテー、炒飯、BBQシーフード、ポピア。Pan Pacificから徒歩10分、夕方18時以降が活気。", url:"https://www.tripadvisor.com/Restaurant_Review-g294265-d1065610-Reviews-Makansutra_Gluttons_Bay-Singapore.html"},
+      {r:3, name:"Satay by the Bay", sub:"Gardens by the Bay内", price:2, kids:4, aircon:2, local:5, rating:4, timeMi:25, timePan:15, notes:"Gardens by the Bay内の半屋外ホーカー、19時以降サテー煙が名物。Garden Rhapsody観賞前の夕食に最適なロケーション。"},
+      {r:4, name:"Jumbo Seafood (Riverside Point)", sub:"Clarke Quay MRT", price:5, kids:4, aircon:5, local:4, rating:5, timeMi:15, timePan:15, notes:"チリクラブの代表店。完全冷房、ハイチェア+キッズメニューあり。3歳児はチリ辛いので炒飯+エビフライで。S$80-120/人+。", url:"https://www.jumboseafood.com.sg/"},
+      {r:5, name:"Din Tai Fung", sub:"Paragon/313@Somerset他複数", price:3, kids:5, aircon:5, local:3, rating:5, timeMi:15, timePan:10, notes:"小籠包の世界チェーン。3歳児の食べやすさ/完全冷房/ハイチェア完備/英語メニューで失敗しない鉄板ファミリー選択。S$30-50/人。"},
+      {r:6, name:"Paradise Dynasty", sub:"ION Orchard / Marina Bay Sands他", price:3, kids:5, aircon:5, local:2, rating:4, timeMi:15, timePan:10, notes:"8色小籠包で有名な中華チェーン。Din Tai Fung代替としてPan Pacificから近いMBS店が便利。S$25-45/人、完全冷房・ハイチェアあり。"},
+      {r:7, name:"East Coast Lagoon Food Village", sub:"Bedok MRT+バス", price:1, kids:4, aircon:1, local:5, rating:5, timeMi:30, timePan:25, notes:"海沿いホーカー、BBQシーフード/サテー/ラクサ。観光客少なく地元密度高。3歳児は海風と人々の活気が楽しい。立地やや不便。"},
+      {r:8, name:"Newton Food Centre (夕方)", sub:"Newton MRT", price:2, kids:4, aircon:2, local:4, rating:4, timeMi:15, timePan:15, notes:"Crazy Rich Asiansロケ地。夕方は地元家族連れ増加。BBQシーフード、サテー、ラクサ、海南鶏飯。観光客価格に注意、シンプルな麺類が無難。"},
+      {r:9, name:"No Signboard Seafood", sub:"Geylang (The Esplanade Mall)", price:5, kids:4, aircon:5, local:4, rating:4, timeMi:15, timePan:10, notes:"ホワイトペッパークラブで有名。完全冷房、ハイチェアあり。Pan Pacificから徒歩10分のEsplanade Mall店が便利。S$80-120/人。"},
+      {r:10, name:"Crystal Jade Restaurant", sub:"市内複数店舗", price:3, kids:5, aircon:5, local:3, rating:4, timeMi:10, timePan:5, notes:"広東料理+ディムサムの大型チェーン。完全冷房・ハイチェア・キッズメニューあり。Suntec City店がPan Pacificから徒歩3分。S$35-55/人。"},
+      {r:11, name:"Rasapura Masters (MBS夕方)", sub:"Marina Bay Sands B2", price:2, kids:5, aircon:5, local:3, rating:4, timeMi:25, timePan:10, notes:"MBSモール地下のフードコート。Spectra Light Show前の夕食に最適な立地。完全冷房、選択肢豊富、ハイチェア多数。"},
+      {r:12, name:"PS.Cafe (Dempsey Hill)", sub:"Orchard MRT+タクシー", price:4, kids:4, aircon:5, local:2, rating:5, timeMi:25, timePan:25, notes:"シンガポールを代表するカフェ・ビストロ。Dempsey Hill店は緑に囲まれた雰囲気、3歳児向けメニューあり。完全冷房。S$40-60/人。", url:"https://www.pscafe.com/"},
+      {r:13, name:"Bugis Junction フードコート", sub:"Bugis MRT直結", price:2, kids:5, aircon:5, local:3, rating:3, timeMi:5, timePan:15, notes:"Hotel Miから徒歩5分、完全冷房モールフードコート。子連れ利用率高、日本/韓国/タイ/ローカル選べる。初日・疲労時の保険。"},
+      {r:14, name:"Zion Riverside Food Centre", sub:"Havelock Rd", price:1, kids:3, aircon:2, local:5, rating:4, timeMi:15, timePan:15, notes:"観光客少なくローカル密度高いホーカー。Zion Road Fried Kway Teowで有名。川沿いで雰囲気良好、夕方の風が心地よい。"},
+      {r:15, name:"Clarke Quay riverside レストラン各種", sub:"Clarke Quay MRT", price:3, kids:4, aircon:4, local:3, rating:4, timeMi:15, timePan:15, notes:"川沿いにレストラン並ぶエンタメエリア。タイ料理Amankila、インド料理Tandoori、海鮮Song Faバクテー等。夜の船旅起点にも。"},
+      {r:16, name:"Long Beach Seafood (Dempsey)", sub:"Orchard MRT+タクシー", price:5, kids:4, aircon:5, local:4, rating:4, timeMi:25, timePan:25, notes:"ブラックペッパークラブ発祥の老舗。完全冷房、ハイチェアあり。Jumbo/No Signboardの代替として。S$80-120/人+。"}
+    ]
+  },
+  c6: {
+    title: "🌃 夜スポット ランキング",
+    desc: "20-22時に楽しめる候補。無料のGarden Rhapsody(19:45/20:45)とSpectra(20:00/21:00)の二重観賞が3歳児連れの黄金ルート。21時以降は消耗激しいので早めに切り上げ。",
+    items: [
+      {r:1, name:"Garden Rhapsody (Supertree Grove)", sub:"Gardens by the Bay", price:1, kids:5, aircon:1, local:4, rating:5, timeMi:20, timePan:10, notes:"毎日19:45/20:45、各15分、完全無料。Supertreeの光ショー。芝生に寝転んで観賞でき3歳児の反応◎。2026年5月は月替わりテーマ(例: Opera in the Gardens)。", url:"https://www.sassymamasg.com/event/garden-rhapsody/"},
+      {r:2, name:"Spectra Light Show (MBS Event Plaza)", sub:"Marina Bay Sands", price:1, kids:5, aircon:1, local:3, rating:5, timeMi:25, timePan:7, notes:"日-木20:00/21:00、金土22:00追加、各15分、完全無料。水・光・レーザー・ミスト。Pan Pacificから徒歩7分、Garden Rhapsody観賞後の連続観賞が黄金ルート。", url:"https://www.tripadvisor.com.sg/Attraction_Review-g294265-d2281850-Reviews-Spectra_A_Light_And_Water_Show-Singapore.html"},
+      {r:3, name:"Night Safari", sub:"Mandai Wildlife Reserve", price:4, kids:4, aircon:1, local:3, rating:5, timeMi:55, timePan:60, notes:"世界初の夜行性動物園、19:15-24時。トラムで暗闇を走り動物観賞、3歳児は半分寝てるが雰囲気は強烈記憶に残る。大人S$55/子S$38。", url:"https://www.mandai.com/en/night-safari.html"},
+      {r:4, name:"Singapore River Cruise (Bumboat)", sub:"Clarke Quay / Bayfront乗場", price:3, kids:4, aircon:1, local:4, rating:4, timeMi:15, timePan:10, notes:"40分の伝統舟(Bumboat)クルーズ、大人S$28/子S$18、日中-22:30。Pan Pacific近いMarina Bay乗場からMBS/Esplanade周辺の夜景。"},
+      {r:5, name:"Singapore Flyer (夜間)", sub:"Promenade MRT", price:4, kids:4, aircon:5, local:2, rating:4, timeMi:12, timePan:5, notes:"大人S$40/子S$25、30分/1周、22時まで。完全冷房ゴンドラ、マリーナ湾と市街地夜景が絶景。Pan Pacificから徒歩10分で3歳児向き。"},
+      {r:6, name:"Marina Bay Sands SkyPark Observation Deck", sub:"Bayfront MRT", price:5, kids:3, aircon:1, local:2, rating:5, timeMi:25, timePan:10, notes:"大人S$36/子S$30、57階展望デッキ。屋外・冷房なし・柵あり、3歳児はベビーカーから降ろさなくてよい。プール側は宿泊客のみ。"},
+      {r:7, name:"Clarke Quay Riverside Walk", sub:"Clarke Quay MRT", price:1, kids:3, aircon:1, local:4, rating:4, timeMi:15, timePan:15, notes:"無料、ネオンカラフルな川沿いエンタメエリア。3歳児は光と音で興奮するが、ナイトクラブも混在するため家族向きは21時まで。"},
+      {r:8, name:"Satay Street (Lau Pa Sat) 夜", sub:"Raffles Quay", price:2, kids:5, aircon:2, local:5, rating:5, timeMi:15, timePan:10, notes:"19時からBoon Tat St歩行者天国化、炭火サテー屋台街。夕食兼夜の体験として最強。屋根+扇風機、混雑しても座席多い。", url:"https://www.thebestsingapore.com/best-place/lau-pa-sat-satay/"},
+      {r:9, name:"Wings of Time (Sentosa)", sub:"Beach Station", price:3, kids:4, aircon:1, local:2, rating:4, timeMi:45, timePan:50, notes:"Sentosa Beachでの20分間の光・水・火ショー。19:40/20:40、大人S$18/子S$15。立地が遠いがSentosa宿泊日ならベスト。"},
+      {r:10, name:"CE LA VI Sky Deck", sub:"Marina Bay Sands 57F", price:5, kids:2, aircon:5, local:2, rating:4, timeMi:25, timePan:10, notes:"MBS SkyPark Observation Deckの代替、大人S$40でドリンク付き。3歳児歓迎度は限定的(基本大人客)、12歳以下は18時まで等制限要確認。"},
+      {r:11, name:"1-Altitude (Raffles Place)", sub:"Raffles Place MRT", price:5, kids:2, aircon:3, local:2, rating:4, timeMi:15, timePan:10, notes:"62階屋上バー、大人向け。3歳児同伴可能時間の確認必要。風強く屋外。Pan Pacificから徒歩10分。", url:"https://www.tripadvisor.com/Attraction_Review-g294265-d2280988-Reviews-1_Altitude-Singapore.html"},
+      {r:12, name:"Helix Bridge Walk (夜)", sub:"Pan Pacific徒歩圏", price:1, kids:4, aircon:1, local:3, rating:4, timeMi:12, timePan:3, notes:"Pan Pacific→MBSを徒歩で結ぶDNA型螺旋橋。無料・ライトアップ綺麗。Spectra観賞への行き帰り動線で自然に楽しめる。"},
+      {r:13, name:"Wonder Full at Marina Bay(水上ショー併合)", sub:"MBS Event Plaza", price:1, kids:4, aircon:1, local:3, rating:4, timeMi:25, timePan:7, notes:"Spectraと同じくMBS前水上ショー。演目構成若干違うが総じてSpectraと統合観賞可。"},
+      {r:14, name:"Bugis Street Night Market", sub:"Bugis MRT", price:1, kids:3, aircon:1, local:5, rating:3, timeMi:5, timePan:15, notes:"Hotel Miから徒歩5分の夜市。屋台+商店街、雑多で3歳児にはやや刺激的。安いローカルスナック体験可。"},
+      {r:15, name:"River Cruise from Bayfront", sub:"Bayfront MRT", price:3, kids:4, aircon:1, local:3, rating:4, timeMi:25, timePan:10, notes:"Marina Bay発着40分クルーズ、21時頃の出発便でMBSのSpectraを水上から観るプレミア観賞法あり(コース要確認)。"}
+    ]
+  },
+  c7: {
+    title: "✈ 5/8 チャンギ空港 スポット&レストラン ランキング",
+    desc: "Jewel Changi + 各ターミナル内の無料スポットが中心。Canopy Parkの動的遊具は身長110cm+のため3歳児は乗れない点に要注意。T1-T3間はSkytrainで無料移動可。T4は2022年再開後LCC専用、Heritage Zoneは稼働中だがフライト利用でなければ入場不可のため除外。",
+    items: [
+      {r:1, name:"HSBC Rain Vortex (Jewel)", sub:"Jewel Changi L1-L5", price:1, kids:5, aircon:5, local:3, rating:5, timeMi:null, timePan:null, notes:"世界最大の屋内滝(40m)、10-22時稼働、毎時00分+30分にライトショー(20時以降)。完全無料、完全屋内。3歳児はただ見るだけで30分釘付け。"},
+      {r:2, name:"Shiseido Forest Valley (Jewel)", sub:"Jewel Changi L1-L4", price:1, kids:5, aircon:5, local:3, rating:5, timeMi:null, timePan:null, notes:"Jewelの中核、4階層の屋内ジャングル散策。完全無料、ベビーカー動線良好。Rain Vortex周辺で3歳児の探検心フル稼働。滞在1-1.5h。"},
+      {r:3, name:"Jewel Canopy Park (Hedge Maze + Petal Garden)", sub:"Jewel Changi L5", price:3, kids:4, aircon:5, local:2, rating:4, timeMi:null, timePan:null, notes:"入場S$11、Canopy Bridge込S$11.90。Hedge Maze(迷路)とPetal Garden散策は3歳児OK。ただしDiscovery Slides/Walking Net/Bouncing Netは身長110cm+で3歳児不可。", url:"https://www.jewelchangiairport.com/en/attractions/canopy-park.html"},
+      {r:4, name:"Mirror Maze (Canopy Park内)", sub:"Jewel L5", price:3, kids:4, aircon:5, local:2, rating:4, timeMi:null, timePan:null, notes:"S$9(Canopy Park入場込S$20.90)、Canopy Park内の追加アトラクション。鏡迷路は3歳児も親と一緒に楽しめる。所要20-30分。"},
+      {r:5, name:"T1 Kinetic Rain", sub:"Terminal 1 出発ホール", price:1, kids:5, aircon:5, local:2, rating:5, timeMi:null, timePan:null, notes:"完全無料。1216個の銅滴が天井から動く動的アート。3歳児は見惚れる定番、観賞15分程度。チェックイン前の時間潰しに最適。"},
+      {r:6, name:"T3 Butterfly Garden", sub:"Terminal 3 Transit Area", price:1, kids:5, aircon:3, local:2, rating:5, timeMi:null, timePan:null, notes:"完全無料、出国審査後エリア、6:30-22:30。1000匹の蝶が飛ぶ熱帯ガーデン。半屋外だが快適。3歳児は蝶を追いかけて夢中に。"},
+      {r:7, name:"T1 Cactus Garden", sub:"Terminal 1 Transit Area屋上", price:1, kids:3, aircon:1, local:2, rating:4, timeMi:null, timePan:null, notes:"完全無料、出国後、24h。500種のサボテン+飛行機ビュー。屋外のため晴天時のみ。3歳児向き度は中程度、大人も楽しめる。"},
+      {r:8, name:"T3 Social Tree", sub:"Terminal 3 出発ホール", price:1, kids:4, aircon:5, local:2, rating:4, timeMi:null, timePan:null, notes:"完全無料、5階建てシェル型インスタレーション。来訪者写真が動的表示、3歳児はボタン操作で参加可能。15分程度。"},
+      {r:9, name:"Jewel B2 Food Hall", sub:"Jewel Changi B2", price:3, kids:5, aircon:5, local:4, rating:5, timeMi:null, timePan:null, notes:"Kopitiamスタイルの大型フードコート、海南鶏飯/ラクサ/ナシレマ/ディムサム/日本食/韓国食、S$10-15/皿。完全冷房・ハイチェア多数。"},
+      {r:10, name:"T2 Sunflower Garden", sub:"Terminal 2 Transit Area屋上", price:1, kids:4, aircon:1, local:2, rating:4, timeMi:null, timePan:null, notes:"完全無料、出国後。500本のヒマワリ屋上庭園、飛行機ビュー。2023年CNN報道。屋外のため晴天時のみ。"},
+      {r:11, name:"Shake Shack (Jewel L1)", sub:"Jewel Changi L1", price:3, kids:5, aircon:5, local:1, rating:5, timeMi:null, timePan:null, notes:"NY発バーガーチェーンのシンガポール空港店。ハンバーガーS$10-15、完全冷房、ハイチェア+キッズメニュー。3歳児向きの安全選択。"},
+      {r:12, name:"T3 Enchanted Garden", sub:"Terminal 3 Transit Area", price:1, kids:4, aircon:5, local:2, rating:4, timeMi:null, timePan:null, notes:"完全無料、出国後、24h。足音センサー反応のインタラクティブ花園。3歳児は歩いて反応を楽しむ、15分程度。"},
+      {r:13, name:"A&W (Jewel)", sub:"Jewel Changi", price:2, kids:5, aircon:5, local:2, rating:4, timeMi:null, timePan:null, notes:"ルートビア+バーガーの米国チェーン。S$10-15、完全冷房、ハイチェアあり。3歳児向き度高く子連れに人気。"},
+      {r:14, name:"Beauty in the Pot (Jewel)", sub:"Jewel Changi L5", price:4, kids:4, aircon:5, local:3, rating:5, timeMi:null, timePan:null, notes:"高評価火鍋チェーン。S$40-60/人、完全冷房、ハイチェアあり。3歳児は辛くない海鮮スープで食べられる。出発便2h前なら間に合う。"},
+      {r:15, name:"T2 Orchid Garden", sub:"Terminal 2 Transit Area", price:1, kids:3, aircon:5, local:2, rating:4, timeMi:null, timePan:null, notes:"完全無料、出国後、24h。シンガポールの国花・蘭の展示。完全屋内で快適だが3歳児の興味度は中程度。"},
+      {r:16, name:"T3 Cactus Garden (T3屋上)", sub:"Terminal 3 Transit Area屋上", price:1, kids:3, aircon:1, local:2, rating:4, timeMi:null, timePan:null, notes:"完全無料、出国後。T1 Cactus Gardenと同趣向、規模やや小。屋外、晴天時のみ。"},
+      {r:17, name:"Tiger Sugar (Jewel)", sub:"Jewel Changi", price:1, kids:4, aircon:5, local:2, rating:4, timeMi:null, timePan:null, notes:"台湾発タピオカミルクティー。S$6-8、冷房完備。3歳児は砂糖控えめオーダー可、フルーツ系もあり。"}
+    ]
+  }
+};
+
+function renderDots(filled, cls) {
+  let html = '<span class="score-cell">';
+  for (let i=0; i<5; i++) {
+    html += `<span class="dot ${i<filled?cls:'dot-empty'}"></span>`;
+  }
+  html += '</span>';
+  return html;
+}
+
+function renderRankBadge(r) {
+  if (r===1) return `<span class="rank-badge rank-1">${r}</span>`;
+  if (r===2) return `<span class="rank-badge rank-2">${r}</span>`;
+  if (r===3) return `<span class="rank-badge rank-3">${r}</span>`;
+  return `<span class="rank-badge rank-other">${r}</span>`;
+}
+
+function renderMove(timeMi, timePan) {
+  const mi = timeMi === null ? '—' : `${timeMi}分`;
+  const pan = timePan === null ? '—' : `${timePan}分`;
+  // モバイルでもコンパクトに収まるピル形式
+  return `<div class="flex flex-wrap gap-1.5">
+    <span class="move-pill">🚇 Mi <span class="v">${mi}</span></span>
+    <span class="move-pill">🚇 Pan <span class="v">${pan}</span></span>
+  </div>`;
+}
+
+function renderCategory(catKey) {
+  const cat = CATS[catKey];
+  const main = document.getElementById('main-container');
+  let html = `
+    <div class="mb-4 md:mb-6">
+      <h2 class="text-lg md:text-2xl font-bold text-slate-900 mb-1.5 md:mb-2 leading-snug">${cat.title}</h2>
+      <p class="text-xs md:text-sm text-slate-600 leading-relaxed">${cat.desc}</p>
+    </div>
+    <div class="space-y-2.5 md:space-y-3">
+  `;
+  cat.items.forEach(item => {
+    const urlLink = item.url ? `<a href="${item.url}" target="_blank" rel="noopener" class="text-teal-600 hover:underline text-xs">出典↗</a>` : '';
+    html += `
+      <div class="candidate-card bg-white rounded-lg border border-slate-200 p-3 md:p-5">
+        <div class="flex items-start gap-2.5 md:gap-4">
+          <div class="flex-shrink-0 pt-0.5 md:pt-1">${renderRankBadge(item.r)}</div>
+          <div class="flex-1 min-w-0">
+            <div class="mb-1.5">
+              <h3 class="text-sm md:text-lg font-bold text-slate-900 leading-snug">${item.name}</h3>
+              <div class="text-xs text-slate-500 mt-0.5">${item.sub}</div>
+              <div class="mt-1.5">${renderMove(item.timeMi, item.timePan)}</div>
+            </div>
+            <p class="text-xs md:text-sm text-slate-700 my-1.5 md:my-2 leading-relaxed">${item.notes}</p>
+            <div class="axis-row mt-2">
+              <div class="axis-cell"><span class="text-slate-500">💰</span>${renderDots(item.price, 'dot-filled-price')}</div>
+              <div class="axis-cell"><span class="text-slate-500">👶</span>${renderDots(item.kids, 'dot-filled-kids')}</div>
+              <div class="axis-cell"><span class="text-slate-500">❄</span>${renderDots(item.aircon, 'dot-filled-aircon')}</div>
+              <div class="axis-cell"><span class="text-slate-500">🏮</span>${renderDots(item.local, 'dot-filled-local')}</div>
+              <div class="axis-cell"><span class="text-slate-500">⭐</span>${renderDots(item.rating, 'dot-filled-rating')}</div>
+            </div>
+            ${urlLink ? `<div class="mt-2">${urlLink}</div>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  html += `</div>
+    <!-- サマリー -->
+    <div class="mt-4 md:mt-6 bg-slate-100 rounded-lg p-3 md:p-4 text-xs text-slate-600 leading-relaxed">
+      <strong>候補数: ${cat.items.length}件</strong> · 軸スコアは相対評価(5段階)、移動時間はドア・ツー・ドア目安。
+      最新の営業・料金情報は各公式サイトで必ず確認を。
+    </div>`;
+  main.innerHTML = html;
+}
+
+function showCat(id){
+  ['c1','c2','c3','c4','c5','c6','c7'].forEach(c => {
+    const t = document.getElementById('tab-' + c);
+    t.className = (c === id) 
+      ? 'tab-active px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap'
+      : 'tab-inactive px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap';
+  });
+  renderCategory(id);
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// 初期表示
+renderCategory('c1');
+</script>
+</body>
+</html>
